@@ -95,8 +95,8 @@ public class NativeJdkLibrariesOperation extends AbstractOperation<NativeJdkLibr
         if (null == project_) throw new IllegalStateException("fromProject() wasn't given a project");
         if (null == settings_) throw new IllegalStateException("settings() weren't given");
         if (null == target_) throw new IllegalStateException("target() wasn't given a target");
-        if (target_ == Target.MAC) {
-            throw new IllegalArgumentException("GraalVM has the JDK libraries for the Mac itself");
+        if (target_ == Target.MAC || target_ == Target.LINUX) {
+            throw new IllegalArgumentException("GraalVM has the JDK libraries for the Mac and Linux itself");
         }
 
         Platform.requireMac();

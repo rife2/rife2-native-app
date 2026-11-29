@@ -191,6 +191,13 @@ class TestNativeApp {
         assertEquals(Target.IOS_SIMULATOR, Target.from("ios-sim"));
         assertEquals(Target.ANDROID, Target.from("android"));
         assertThrows(IllegalArgumentException.class, () -> Target.from("windows"));
+        assertEquals(Target.LINUX, Target.from("linux"));
+        assertEquals("linux", Target.LINUX.platform());
+        // every target is named where a wrong one is
+        var named = assertThrows(IllegalArgumentException.class, () -> Target.from("windows")).getMessage();
+        for (var target : Target.values()) {
+            assertTrue(named.contains(target.argument()), named);
+        }
     }
 
     private static SiteOnJvm site(NativeAppSettings settings) {
@@ -571,5 +578,102 @@ class TestNativeApp {
     @Test
     void testFrameworkBuildNumber() {
         assertThrows(IllegalArgumentException.class, () -> Apple.infoPlist(site(new NativeAppSettings()), "1.0", "52</string>", null, null));
+    }
+
+    @Test
+    void testLinuxAppSaysWhichAppItIs() {
+        var properties = new java.util.LinkedHashMap<String, String>();
+        properties.put("site.name", "a\\b");
+        assertEquals("""
+            [app]
+            id=com.example.myapp
+            name=My App
+            version=1.2.0
+            build=52
+            start=/start
+
+            [properties]
+            site.name=a\\\\b
+            """, Linux.ini("com.example.myapp", "My App", "1.2.0", "52", "/start", properties));
+        assertFalse(Linux.ini("com.example.myapp", "My App", "1.2.0", "52", "/", java.util.Map.of()).contains("[properties]"));
+        // a value that's longer than its line would be read as more than it is
+        assertThrows(IllegalArgumentException.class, () -> Linux.ini("com.example.myapp", "My App\nExec=other", "1.2.0", "52", "/", java.util.Map.of()));
+        // GKeyFile leaves out the spaces that a value starts with, unless they're escaped
+        assertEquals("\\s two", Linux.value("  two"));
+        // the name of a property is read as it is, so it can't have what ends it or starts a group or a comment
+        for (var name : List.of("a=b", " a", "a ", "#a", "[a]", "")) {
+            assertThrows(IllegalArgumentException.class, () -> Linux.ini("com.example.myapp", "My App", "1.2.0", "52", "/", java.util.Map.of(name, "x")), name);
+        }
+        // and nothing in it is an escape
+        assertTrue(Linux.ini("com.example.myapp", "My App", "1.2.0", "52", "/", java.util.Map.of("a\\b", "x")).contains("\na\\b=x\n"));
+    }
+
+    @Test
+    void testLinuxDesktopEntry() {
+        assertEquals("""
+            [Desktop Entry]
+            Type=Application
+            Name=My App
+            Exec=myapp
+            Icon=com.example.myapp
+            StartupWMClass=com.example.myapp
+            Terminal=false
+            Categories=Education;Science;
+            """, Linux.desktopEntry("com.example.myapp", "My App", "myapp", List.of("Education", "Science")));
+        // a category is one of the list that ; ends
+        assertThrows(IllegalArgumentException.class, () -> Linux.desktopEntry("com.example.myapp", "My App", "myapp", List.of("Education;Science")));
+    }
+
+    @Test
+    void testLinuxContainerSeesTheSamePaths() {
+        var command = Linux.inContainer("image", new File("/work/native"), new File("/work/native/linux"), List.of("gcc", "/work/native/linux/a.c"));
+        assertEquals(List.of("docker", "run", "--rm", "-v", "/work/native:/work/native", "-w", "/work/native/linux", "image", "gcc", "/work/native/linux/a.c"), command);
+    }
+
+    @Test
+    void testLinuxAppSettings() {
+        var app = new NativeAppSettings().linuxApp();
+        assertNull(app.id());
+        assertEquals("/", app.start());
+        assertEquals("1", app.build());
+        assertEquals(List.of("Utility"), app.categories());
+        assertThrows(IllegalArgumentException.class, () -> app.start("start"));
+        app.version("1.2.0", "52").categories("Education");
+        assertEquals("1.2.0", app.versionName());
+        assertEquals("52", app.build());
+        assertEquals(List.of("Education"), app.categories());
+    }
+
+    @Test
+    void testLinuxAppIsInTheExtension(@TempDir Path temp)
+    throws Exception {
+        var source = Files.readString(Resources.extract("rife2_native_app_linux.c", temp.toFile()).toPath());
+        assertTrue(source.contains("rife2_handle("), source);
+        assertTrue(Files.readString(Resources.extract("Dockerfile.linux", temp.toFile()).toPath()).contains("libwebkitgtk-6.0-dev"));
+    }
+
+    @Test
+    void testLinuxIsBuiltOnLinuxOrAMac() {
+        var system = System.getProperty("os.name");
+        try {
+            System.setProperty("os.name", "Mac OS X");
+            Platform.require(Target.LINUX);
+            Platform.require(Target.ANDROID);
+            System.setProperty("os.name", "Linux");
+            Platform.require(Target.LINUX);
+            assertThrows(IllegalStateException.class, () -> Platform.require(Target.ANDROID));
+            assertThrows(IllegalStateException.class, () -> Platform.require(Target.MAC));
+            System.setProperty("os.name", "Windows 11");
+            assertThrows(IllegalStateException.class, () -> Platform.require(Target.LINUX));
+        } finally {
+            System.setProperty("os.name", system);
+        }
+    }
+
+    @Test
+    void testLinuxHasNoJdkLibrariesOrSimulator() {
+        var project = new WebProject();
+        assertThrows(IllegalArgumentException.class, () -> new NativeJdkLibrariesOperation().fromProject(project).settings(new NativeAppSettings()).target(Target.LINUX).execute());
+        assertThrows(IllegalArgumentException.class, () -> new SimulatorOperation().fromProject(project).settings(new NativeAppSettings()).target(Target.LINUX).execute());
     }
 }

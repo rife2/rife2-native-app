@@ -36,6 +36,7 @@ public class NativeAppSettings {
     private String androidBuildTools_ = "35.0.0";
     private int androidPlatform_ = 35;
     private final AndroidAppSettings androidApp_ = new AndroidAppSettings();
+    private final LinuxAppSettings linuxApp_ = new LinuxAppSettings();
     private File destinationDirectory_;
 
     /**
@@ -437,6 +438,17 @@ public class NativeAppSettings {
      */
     public AndroidAppSettings androidApp() {
         return androidApp_;
+    }
+
+    /**
+     * What {@code app-linux} puts together as a Linux app around the
+     * library.
+     *
+     * @return the settings of the Linux app
+     * @since 1.11.0
+     */
+    public LinuxAppSettings linuxApp() {
+        return linuxApp_;
     }
 
     /**

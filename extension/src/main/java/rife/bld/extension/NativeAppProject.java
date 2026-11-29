@@ -11,11 +11,11 @@ import rife.bld.extension.nativeapp.*;
 import java.io.File;
 
 /**
- * A web project whose site also runs inside an iOS, macOS, visionOS or Android app,
- * with RIFE2's {@code rife.nativeapp}. It adds the commands that build the
- * site into a native library, check that library against the JVM, and
- * build the JDK libraries that iOS and Android need; {@link #nativeApp()}
- * says how.
+ * A web project whose site also runs inside an iOS, macOS, visionOS, Android
+ * or Linux app, with RIFE2's {@code rife.nativeapp}. It adds the commands that
+ * build the site into a native library, check that library against the JVM,
+ * build the JDK libraries that iOS and Android need, and put an Android or a
+ * Linux app together; {@link #nativeApp()} says how.
  *
  * @author Geert Bevin (gbevin[remove] at uwyn dot com)
  * @since 1.11.0
@@ -35,7 +35,7 @@ public class NativeAppProject extends WebProject {
 
     private Target target() {
         if (arguments().isEmpty()) {
-            throw new IllegalArgumentException("Name what to build for: mac, ios, ios-sim, vision, vision-sim or android");
+            throw new IllegalArgumentException("Name what to build for: mac, ios, ios-sim, vision, vision-sim, android or linux");
         }
         return Target.from(arguments().remove(0));
     }
@@ -46,7 +46,7 @@ public class NativeAppProject extends WebProject {
      * @throws Exception when it can't be done
      * @since 1.11.0
      */
-    @BuildCommand(value = "app-library", summary = "Builds the site into a native library for an app: mac, ios, ios-sim, vision, vision-sim or android")
+    @BuildCommand(value = "app-library", summary = "Builds the site into a native library for an app: mac, ios, ios-sim, vision, vision-sim, android or linux")
     public void appLibrary()
     throws Exception {
         var target = target();
@@ -60,7 +60,7 @@ public class NativeAppProject extends WebProject {
      * @throws Exception when it can't be done
      * @since 1.11.0
      */
-    @BuildCommand(value = "app-check", summary = "Checks that the native library answers like the JVM: mac, ios-sim, vision-sim or android")
+    @BuildCommand(value = "app-check", summary = "Checks that the native library answers like the JVM: mac, ios-sim, vision-sim, android or linux")
     public void appCheck()
     throws Exception {
         var target = target();
@@ -94,6 +94,19 @@ public class NativeAppProject extends WebProject {
     public void appAndroidBundle()
     throws Exception {
         new AndroidAppOperation().fromProject(this).bundle(true).execute();
+    }
+
+    /**
+     * Puts a Linux app together around the library for Linux, see
+     * {@link LinuxAppOperation}.
+     *
+     * @throws Exception when the app couldn't be put together
+     * @since 1.11.0
+     */
+    @BuildCommand(value = "app-linux", summary = "Puts a Linux app together around the library for Linux")
+    public void appLinux()
+    throws Exception {
+        new LinuxAppOperation().fromProject(this).execute();
     }
 
     /**

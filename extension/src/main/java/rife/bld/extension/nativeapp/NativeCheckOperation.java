@@ -105,12 +105,12 @@ public class NativeCheckOperation extends AbstractOperation<NativeCheckOperation
             throw new IllegalArgumentException("A library for devices is checked in the simulator: app-check " + target_.argument() + "-sim");
         }
 
-        Platform.requireMac();
+        Platform.require(target_);
         var graalvm = GraalVm.find();
         var site = new SiteOnJvm(project_, settings, graalvm, target_);
         var out = NativeLibraryOperation.directory(project_, settings_, target_);
         var name = site.libraryName();
-        if (!new File(out, target_ == Target.ANDROID ? "lib" + name + ".so" : name + ".framework").exists()) {
+        if (!new File(out, target_ == Target.ANDROID || target_ == Target.LINUX ? "lib" + name + ".so" : name + ".framework").exists()) {
             throw new IllegalStateException("There's no library for " + target_.argument() + " in " + out + " yet: app-library " + target_.argument());
         }
         var check = new File(out, "check");
@@ -122,6 +122,7 @@ public class NativeCheckOperation extends AbstractOperation<NativeCheckOperation
             case MAC -> mac(site, out, check);
             case IOS_SIMULATOR, VISION_SIMULATOR -> simulator(site, out, check);
             case ANDROID -> android(graalvm, site, out, check);
+            case LINUX -> linux(graalvm, site, out, check);
             case IOS, VISION -> throw new IllegalStateException();
         };
         if (!expected.equals(got)) {
@@ -194,6 +195,20 @@ public class NativeCheckOperation extends AbstractOperation<NativeCheckOperation
         var command = new ArrayList<>(List.of("xcrun", "simctl", "spawn", udid, ask.getAbsolutePath()));
         command.addAll(arguments(site, data));
         return site.answers(Commands.output(check, command));
+    }
+
+    // the program runs on this Linux, or from a Mac in the container that built the library
+    private List<String> linux(GraalVm graalvm, SiteOnJvm site, File out, File check)
+    throws Exception {
+        var linux = new Linux(graalvm, settings_.destinationDirectory(project_));
+        var ask = new File(check, "ask");
+        linux.run(check, List.of("gcc", "-O2", "-o", ask.getAbsolutePath(), Resources.extract("ask.c", check).getAbsolutePath(),
+            "-I" + out.getAbsolutePath(), "-L" + out.getAbsolutePath(), "-l" + site.libraryName(), "-lz", "-Wl,-rpath," + out.getAbsolutePath()));
+        var data = new File(check, "native-data");
+        data.mkdirs();
+        var command = new ArrayList<>(List.of(ask.getAbsolutePath()));
+        command.addAll(arguments(site, data));
+        return site.answers(linux.output(check, command));
     }
 
     // a program and the library go on the emulator or the device that adb sees

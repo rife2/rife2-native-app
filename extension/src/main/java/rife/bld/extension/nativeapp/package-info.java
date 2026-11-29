@@ -6,7 +6,7 @@
 /**
  * Provides the operations and settings that build a site into a native library
  * with GraalVM, check it against the JVM, build the JDK libraries that iOS and
- * Android need, put an Android app together, check the privacy manifests of
+ * Android need, put an Android or a Linux app together, check the privacy manifests of
  * an app for Apple's systems and find a simulator.
  *
  * @author Geert Bevin (gbevin[remove] at uwyn dot com)

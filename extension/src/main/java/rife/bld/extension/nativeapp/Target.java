@@ -16,7 +16,8 @@ public enum Target {
     IOS_SIMULATOR("ios-sim"),
     VISION("vision"),
     VISION_SIMULATOR("vision-sim"),
-    ANDROID("android");
+    ANDROID("android"),
+    LINUX("linux");
 
     private final String name_;
 
@@ -41,6 +42,7 @@ public enum Target {
             case IOS, IOS_SIMULATOR -> "ios";
             case VISION, VISION_SIMULATOR -> "vision";
             case ANDROID -> "android";
+            case LINUX -> "linux";
         };
     }
 
@@ -104,6 +106,8 @@ public enum Target {
         };
     }
 
+    static final String NAMES = "mac, ios, ios-sim, vision, vision-sim, android, linux";
+
     /**
      * The target that a command names.
      *
@@ -118,6 +122,6 @@ public enum Target {
                 return target;
             }
         }
-        throw new IllegalArgumentException("No target is called " + name + ", these are: mac, ios, ios-sim, vision, vision-sim, android");
+        throw new IllegalArgumentException("No target is called " + name + ", these are: " + NAMES);
     }
 }

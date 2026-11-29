@@ -8,7 +8,7 @@
 
 # RIFE2 Native App
 
-Runs a [RIFE2](https://rife2.com) site inside an iOS, macOS, visionOS or Android app.
+Runs a [RIFE2](https://rife2.com) site inside an iOS, macOS, visionOS, Android or Linux app.
 GraalVM compiles the site to a native library, and the app's web view gets
 its pages from that library in the same process, without a server or a port.
 
@@ -21,8 +21,10 @@ has what goes around it: the code of the apps, and what builds and checks
 the native library.
 
 Everything here runs on a Mac with Apple silicon, and builds for arm64:
-iOS and visionOS devices and their simulators on that Mac, macOS, and
-Android devices and emulators of `arm64-v8a`.
+iOS and visionOS devices and their simulators on that Mac, macOS, Android
+devices and emulators of `arm64-v8a`, and Linux. The Linux app is also built
+on Linux itself, for the processor of that machine, which is how it's built
+for x86-64.
 
 ## What's here
 
@@ -30,6 +32,7 @@ Android devices and emulators of `arm64-v8a`.
 |---|---|
 | `Package.swift` and `apple/` | the Swift package `RIFE2NativeApp`, which starts the site's Java in an iOS, macOS or visionOS app and shows its pages in a web view |
 | `android/` | the classes that show the site in an Android app, and the bridge that's linked into the site's library |
+| `linux/` | the program that shows the site in a Linux app, a GTK 4 window with WebKitGTK |
 | `extension/` | the bld extension `bld-native-app`, which builds the site into a native library and checks it |
 | `checks/ask.c` | asks a native library for addresses without an app, to compare its answers with the JVM's |
 | `checks/android/` | an app made of the Android classes only, which shows a native library and taps through it |
@@ -396,6 +399,65 @@ isn't synchronous, and a form that doesn't post as plain text. A
 synchronous `XMLHttpRequest`, `navigator.sendBeacon` and a worker post
 nothing.
 
+## Linux
+
+`linux/rife2_native_app_linux.c` is a whole Linux app: a GTK 4 window with
+a WebKitGTK web view, whose requests of the site's scheme are answered by
+the site in the library beside it, through [the C functions](#the-c-functions),
+while the site writes them. It needs GTK 4 and WebKitGTK 6.0, which Ubuntu
+24.04, Debian 13 and Fedora 40 have, and a GNOME runtime of Flatpak too.
+
+It speaks to the pages as an app of Apple does: `window.print()` shows the
+print dialog, what the site answers as a file to save asks where to save
+it, a link out of the site opens in the browser of the desktop, and a page
+that's posted to and sent elsewhere goes there. A page learns from
+`rife2NativeApp` that it's in an app on `linux`, which hears nothing that a
+page tells it, since the program has no code of an app's own. The site
+keeps what lasts in `~/.local/share/<identifier of the app>`. WebKitGTK
+doesn't say when it stops waiting for an answer, so an event stream that a
+page left is cancelled when the site next writes to it, rather than right
+away as in an app of Apple.
+
+`./bld app-linux` puts the app together around the library, from what
+`nativeApp().linuxApp()` says, in `build/native/linux-app`, and copies it to
+`directory(...)` when that's set, in place of what that directory held:
+
+```java
+nativeApp().linuxApp()
+    .id("com.example.myapp")
+    .name("My App")
+    .version("1.2.0", "52")
+    .icon(new File("linux/icon.png"))
+    .categories("Office");
+```
+
+```console
+./bld app-library linux app-check linux app-linux
+```
+
+| File | What it is |
+|---|---|
+| `<library name>` | the program, which finds the library beside it |
+| `lib<library name>.so` | the site's library |
+| `<library name>.ini` | which app it is, and the properties of `nativeApp().property(...)` that the site is told after what the app tells it itself |
+| `<id>.desktop` | the desktop entry, which a package installs in `share/applications` |
+| `<id>.png` | the icon, when there's one, which a package installs in `share/icons/hicolor/256x256/apps` |
+
+The program starts from its directory, `./mysite`, or from where a package
+installs that directory's files. A Flatpak with the GNOME runtime has
+everything that it needs, and can be built from the directory on Linux,
+in CI for instance. With `RIFE2_NATIVE_APP_START=/some/page` it opens that
+page instead of the one of `start(...)`, and with `RIFE2_NATIVE_APP_LOG`
+set it prints each request with the status that the site answered.
+
+On Linux, everything runs on that machine, with the GraalVM of
+`GRAALVM_HOME`, gcc, pkg-config and the development packages of GTK 4 and
+WebKitGTK (`libgtk-4-dev libwebkitgtk-6.0-dev zlib1g-dev` on Debian and
+Ubuntu). On a Mac it runs in a Linux container of Docker, which has all of
+those and the same GraalVM as the Mac, and which it prepares the first
+time. It builds for arm64 there, so an app for x86-64 is built on a Linux
+of x86-64.
+
 ## Building the native library
 
 The bld extension builds the site with GraalVM's native-image. It's
@@ -459,6 +521,7 @@ in RIFE2's wiki describes, since a native image has no java agent.
 | `androidApi(level)` | the oldest Android that the library and the app of `app-android` run on, 29 unless it's set |
 | `androidBuildTools(version)`, `androidPlatform(level)` | the build tools and the platform of the SDK that `app-android` and `app-android-bundle` use, `35.0.0` and 35 unless they're set |
 | `androidApp()` | what `app-android` and `app-android-bundle` put together: `manifest(file)`, `resources(directory)`, `sources(directories...)`, `libraries(jars...)`, `version(name, code)`, `debuggable(boolean)`, `key(keystore, passwordFile, alias)`, which is made when it isn't there yet, `apk(file)`, `bundle(file)` and `install(boolean)` |
+| `linuxApp()` | what `app-linux` puts together: `id(identifier)`, the package of the project unless it's set, `name(name)`, `version(name, build)`, `icon(file)`, `start(path)`, `categories(categories...)` and `directory(directory)` |
 | `jdkLibraries(directory)` | where `app-jdk-libs` keeps what it builds; `RIFE2_NATIVE_JDK_LIBS`, or `~/.rife2/native-app/jdk-libs`, when it's not set |
 | `destinationDirectory(directory)` | where the libraries are built, a directory for each target and the xcframework beside them; `build/native` unless it's set, which `./bld clean` removes. A directory outside `build`, like `native`, keeps them across a clean build |
 
@@ -481,15 +544,16 @@ throws Exception {
 `NativeCheckOperation`, `NativeJdkLibrariesOperation`, `AndroidAppOperation`,
 `SimulatorOperation` and `PrivacyCheckOperation` are used the same way.
 
-That adds these commands, which run on a Mac:
+That adds these commands, which run on a Mac, and the ones for `linux` on Linux too:
 
 | Command | What it does |
 |---|---|
-| `./bld app-library mac\|ios\|ios-sim\|vision\|vision-sim\|android` | builds `build/native/<target>/`, or that folder of `destinationDirectory(...)`: a framework for Apple's systems, with a privacy manifest that declares what its code uses, or a shared library for Android with the bridge linked in. For iOS and visionOS it also makes `build/native/<name>.xcframework` of the frameworks for their devices and simulators that were built, which Xcode links |
-| `./bld app-check mac\|ios-sim\|vision-sim\|android` | asks the native library for the addresses of `nativeApp().addresses()`, on this Mac, in a simulator (which it boots and shuts down again when it wasn't running) or on what adb sees, and compares its answers with the JVM's |
+| `./bld app-library mac\|ios\|ios-sim\|vision\|vision-sim\|android\|linux` | builds `build/native/<target>/`, or that folder of `destinationDirectory(...)`: a framework for Apple's systems, with a privacy manifest that declares what its code uses, a shared library for Android with the bridge linked in, or a shared library for Linux. For iOS and visionOS it also makes `build/native/<name>.xcframework` of the frameworks for their devices and simulators that were built, which Xcode links |
+| `./bld app-check mac\|ios-sim\|vision-sim\|android\|linux` | asks the native library for the addresses of `nativeApp().addresses()`, on this Mac, in a simulator (which it boots and shuts down again when it wasn't running), on what adb sees, or on Linux, which a Mac runs in its Linux container, and compares its answers with the JVM's |
 | `./bld app-jdk-libs ios\|ios-sim\|android` | builds the JDK libraries that iOS and Android need and GraalVM doesn't ship, once for every app on this Mac; `android` uses the sources that a run for iOS fetched |
 | `./bld app-android` | puts an Android app together around the library for Android that was built last, see [Android](#android), and starts it on what adb sees |
 | `./bld app-android-bundle` | makes the same app as the app bundle that Google Play takes, see [Android](#android), and installs it from the bundle and starts it on what adb sees |
+| `./bld app-linux` | puts a Linux app together around the library for Linux that was built last, see [Linux](#linux) |
 | `./bld app-check-privacy path/to/App.app` | checks the privacy manifests of a built app of Apple, its frameworks and its extensions against what their binaries use that Apple asks a reason for, so that App Store Connect doesn't turn a build away for one that's left out and none claims what isn't used |
 | `./bld app-simulator ios-sim\|vision-sim ["name"] [boot]` | prints the UDID of the simulator of the settings, or of that name, for a script that installs and launches an app in it, and starts it first with `boot`. A name in lower case without spaces is taken for the next command, as Xcode's names never are |
 
@@ -534,7 +598,7 @@ public class Walk {
 It builds with the GraalVM of `GRAALVM_HOME` when that's set, or else
 GraalVM Community Edition 25.5 as sdkman installs it
 (`sdk install java 25.5.5.0+3-graalce`), in `SDKMAN_DIR` or `~/.sdkman`.
-Android only builds with that exact version, since the container that builds it downloads the same
+Android, and Linux from a Mac, only build with that exact version, since the container that builds them downloads the same
 one for Linux and checks it, and `app-jdk-libs` only with a GraalVM of
 JDK 25. It also needs Xcode with its command line tools, and python3.
 Without the JDK libraries that `app-jdk-libs` builds, a library for iOS

@@ -111,6 +111,8 @@ public class NativeLibraryOperation extends AbstractOperation<NativeLibraryOpera
         if (null == settings_) throw new IllegalStateException("settings() weren't given");
         if (null == target_) throw new IllegalStateException("target() wasn't given a target");
 
+        // before the site is gone through on the JVM, which takes a while
+        Platform.require(target_);
         var graalvm = GraalVm.find();
         var site = new SiteOnJvm(project_, settings_, graalvm, target_);
         site.requirePrecompiledTemplates();
@@ -121,11 +123,11 @@ public class NativeLibraryOperation extends AbstractOperation<NativeLibraryOpera
         var configuration = new File(out, "config");
         site.walk(classpath, configuration, new File(out, "jvm-data"));
 
-        Platform.requireMac();
         var built = switch (target_) {
             case MAC -> mac(graalvm, site, classpath, configuration, out);
             case IOS, IOS_SIMULATOR, VISION, VISION_SIMULATOR -> ios(graalvm, site, classpath, configuration, out);
             case ANDROID -> new Android(project_, settings_, graalvm).library(site, classpath, configuration, out);
+            case LINUX -> new Linux(graalvm, settings_.destinationDirectory(project_)).library(site, classpath, configuration, out);
         };
         if (!silent()) {
             System.out.println("Built " + built.getPath() + ", " + size(built));

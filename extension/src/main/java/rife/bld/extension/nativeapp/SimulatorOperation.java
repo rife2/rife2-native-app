@@ -105,7 +105,7 @@ public class SimulatorOperation extends AbstractOperation<SimulatorOperation> {
     throws Exception {
         if (null == project_) throw new IllegalStateException("fromProject() wasn't given a project");
         if (null == settings_) throw new IllegalStateException("settings() weren't given");
-        if (null == target_ || target_ == Target.MAC || target_ == Target.ANDROID) {
+        if (null == target_ || target_ == Target.MAC || target_ == Target.ANDROID || target_ == Target.LINUX) {
             throw new IllegalArgumentException("A simulator is for ios-sim or vision-sim, or ios and vision for the same");
         }
         Platform.requireMac();

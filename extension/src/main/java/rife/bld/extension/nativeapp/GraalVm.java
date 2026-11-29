@@ -25,7 +25,7 @@ final class GraalVm {
      * @since 1.11.0
      */
     static final String COMMUNITY = "25.5.5.0+3-graalce";
-    // what sdkman has as these for Linux on arm64, which the Android build runs in
+    // what sdkman has as these for Linux on arm64, which the builds for Android and Linux run in
     private static final Map<String, String> LINUX_CHECKSUMS = Map.of(
         "25.5.5.0+3-graalce", "41741c0650ae7564a78335f9e4fc353a902e6ff1d4140f2e4fabd1c55d5cce66");
 
@@ -97,7 +97,7 @@ final class GraalVm {
     throws IOException {
         var name = home_.getCanonicalFile().getName();
         if (!LINUX_CHECKSUMS.containsKey(name)) {
-            throw new IOException("The Android build only knows the GraalVM for Linux of " + String.join(", ", LINUX_CHECKSUMS.keySet()) +
+            throw new IOException("A build in a Linux container only knows the GraalVM for Linux of " + String.join(", ", LINUX_CHECKSUMS.keySet()) +
                                   ", which have to be the one that builds for the Mac: " + home_ + " isn't");
         }
         return name;

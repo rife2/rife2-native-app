@@ -3,7 +3,7 @@ name: bld-ci
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
-  # the native libraries are only built on a Mac
+  # the native libraries for Apple and Android are only built on a Mac
   build-macos:
     runs-on: macos-latest
     timeout-minutes: 30
@@ -67,3 +67,40 @@ jobs:
           mkdir -p build/webkit
           unzip -o -q webkit.aar classes.jar -d build/webkit
           javac --release 17 -cp "$platform/android.jar:build/webkit/classes.jar" -d build/android android/src/rife/nativeapp/android/*.java checks/android/src/rife/nativeapp/check/MainActivity.java
+
+  # a library and an app for Linux are built on Linux, for its processor
+  build-linux:
+    strategy:
+      matrix:
+        runner: [ ubuntu-24.04, ubuntu-24.04-arm ]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v7
+        with:
+          clean: true
+          fetch-depth: 0
+
+      - name: Install GTK 4 and WebKitGTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev zlib1g-dev pkg-config xvfb xauth dbus
+
+      - name: Set up GraalVM
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm-community'
+
+      - name: Publish the extension where the example finds it
+        working-directory: extension
+        run: ./bld clean download compile publish-local
+
+      - name: Build, check and put together the example's app for Linux
+        working-directory: examples/workorders
+        run: ./bld download compile app-library linux app-check linux app-linux
+
+      - name: Show the example's first page in the app
+        run: checks/linux/check.sh examples/workorders/build/native/linux-app 60

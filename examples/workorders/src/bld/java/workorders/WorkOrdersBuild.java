@@ -41,7 +41,11 @@ public class WorkOrdersBuild extends NativeAppProject {
             // days of work on the JVM, which also show GraalVM what the library needs
             .walk("workorders.ios.Embedded", "build/native/walk")
             // answers that stay the same, pages have a new CSRF token each time
-            .addresses("/css/workorders.css", "/js/htmx.min.js", "/js/signature.js", "/rife2-native-app.js", "/nothing-here");
+            .addresses("/css/workorders.css", "/js/htmx.min.js", "/js/signature.js", "/rife2-native-app.js", "/nothing-here")
+            .linuxApp()
+                .id("com.uwyn.rife2.workorders")
+                .name("Work Orders")
+                .categories("Office");
     }
 
     // the sign-off is a continuation, which needs its classes instrumented;

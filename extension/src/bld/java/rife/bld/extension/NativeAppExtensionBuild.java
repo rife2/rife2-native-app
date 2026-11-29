@@ -40,7 +40,7 @@ public class NativeAppExtensionBuild extends Project {
                 .groupId("com.uwyn.rife2")
                 .artifactId("bld-native-app")
                 .name("bld Native App")
-                .description("bld extension that builds a RIFE2 site into a native library for an iOS, macOS, visionOS or Android app")
+                .description("bld extension that builds a RIFE2 site into a native library for an iOS, macOS, visionOS, Android or Linux app")
                 .url("https://github.com/rife2/rife2-native-app")
                 .developer(new PublishDeveloper()
                     .id("gbevin")
@@ -80,6 +80,7 @@ public class NativeAppExtensionBuild extends Project {
         resources.mkdirs();
         FileUtils.copy(new File(root, "checks/ask.c"), new File(resources, "ask.c"));
         FileUtils.copy(new File(root, "android/src/rife/nativeapp/android/rife2_native_app.c"), new File(resources, "rife2_native_app.c"));
+        FileUtils.copy(new File(root, "linux/rife2_native_app_linux.c"), new File(resources, "rife2_native_app_linux.c"));
         // the Android classes too, which app-android compiles for an app
         var android = new File(resources, "android");
         android.mkdirs();
