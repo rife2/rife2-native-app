@@ -47,6 +47,81 @@ final class NativePagesTests: XCTestCase {
     }
 }
 
+// What a script posts to the app's own scheme, with RIFE2's script of the
+// pages, the file that RIFE2_NATIVE_APP_SCRIPT names, since a web view leaves
+// the files that a script made out of it.
+@MainActor
+final class PostedFilesTests: XCTestCase {
+    private final class Answering: NSObject, WKURLSchemeHandler, WKScriptMessageHandler {
+        let script: Data
+        var posted: [String: Int] = [:]
+        var done: () -> Void = {}
+
+        init(script: Data) {
+            self.script = script
+        }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {}
+
+        func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+            let url = task.request.url!
+            if task.request.httpMethod == "POST" {
+                // each file is a hundred thousand times a Q
+                posted[url.path] = (task.request.httpBody ?? Data()).filter { $0 == 0x51 }.count
+            }
+            let page = """
+                <script src="/script.js" data-platform="mac"></script>
+                <script>(async () => {
+                    const file = new File(["Q".repeat(100000)], "made.bin", {type: "image/png"});
+                    const form = new FormData();
+                    form.append("file", file);
+                    const sent = (to, body) => new Promise(done => {
+                        const request = new XMLHttpRequest();
+                        request.open("POST", to);
+                        request.onloadend = done;
+                        request.send(body);
+                    });
+                    await fetch("/fetch-form", {method: "POST", body: form});
+                    await fetch("/fetch-file", {method: "POST", body: file});
+                    await fetch(new Request("/fetch-request", {method: "POST", body: form}));
+                    await sent("/request-form", form);
+                    await sent("/request-file", file);
+                    await fetch("/done", {method: "POST", body: "x"});
+                })();</script>
+                """
+            let script = url.path == "/script.js"
+            task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": script ? "text/javascript" : "text/html"])!)
+            task.didReceive(script ? self.script : Data(page.utf8))
+            task.didFinish()
+            if url.path == "/done" {
+                done()
+            }
+        }
+
+        func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+    }
+
+    func testFilesThatAScriptMadeArrive() throws {
+        guard let path = ProcessInfo.processInfo.environment["RIFE2_NATIVE_APP_SCRIPT"] else {
+            throw XCTSkip("RIFE2_NATIVE_APP_SCRIPT doesn't name RIFE2's script of the pages")
+        }
+        let site = Answering(script: try Data(contentsOf: URL(fileURLWithPath: path)))
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(site, forURLScheme: "app")
+        configuration.userContentController.add(site, name: "rife2")
+        let done = expectation(description: "everything is posted")
+        site.done = { done.fulfill() }
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.load(URLRequest(url: URL(string: "app://site/")!))
+        wait(for: [done], timeout: 20)
+        for each in ["/fetch-form", "/fetch-file", "/fetch-request", "/request-form", "/request-file"] {
+            // a boundary can have a Q in it too
+            XCTAssertGreaterThanOrEqual(site.posted[each] ?? 0, 100_000, each)
+        }
+    }
+}
+
 // The pages of a site's native library in a web view, the library that
 // RIFE2_NATIVE_APP_LIBRARY names, with a page that includes RIFE2's script
 // at RIFE2_NATIVE_APP_PAGE, "/" when it's not set.

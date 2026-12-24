@@ -23,6 +23,17 @@ function page(platform, host, viewport = 'width=device-width', asked) {
             querySelector: selector => selector === 'meta[name=viewport]' ? meta : null
         },
         URL: URL,
+        Blob: Blob,
+        File: File,
+        FormData: FormData,
+        Headers: Headers,
+        // node has no page that an address can be relative to
+        Request: class extends Request {
+            constructor(input, init) {
+                super(typeof input === 'string' ? new URL(input, 'https://site.invalid/') : input, init);
+            }
+        },
+        asked: [],
         location: {href: 'https://site.invalid/', protocol: 'https:', host: 'site.invalid'},
         sent: sent,
         classes: classes,
@@ -49,9 +60,10 @@ function page(platform, host, viewport = 'width=device-width', asked) {
     const context = vm.createContext(window);
     // what the script changes of Android's web view
     vm.runInContext('var HTMLAnchorElement = function() {}; HTMLAnchorElement.prototype.click = function() {};' +
-        'var XMLHttpRequest = function() {}; XMLHttpRequest.prototype = {open() {}, send() {}, setRequestHeader() {}, abort() {}};' +
+        'var XMLHttpRequest = function() {}; XMLHttpRequest.prototype = {open() { this.readyState = XMLHttpRequest.OPENED; }, send(body) { asked.push(body); },' +
+        'setRequestHeader(name, value) { asked.push(name + ": " + value); }, abort() { this.readyState = 0; }}; XMLHttpRequest.OPENED = 1;' +
         'var HTMLFormElement = function() {}; HTMLFormElement.prototype.submit = function() {};' +
-        'var navigator = {}; var URL = globalThis.URL; var addEventListener = function() {}; var history = {replaceState() {}}; var fetch = function() {};', context);
+        'var navigator = {}; var URL = globalThis.URL; var addEventListener = function() {}; var history = {replaceState() {}}; var fetch = function(input, init) { asked.push([input, init]); };', context);
     vm.runInContext(source, context);
     return window;
 }
@@ -109,5 +121,51 @@ assert.equal(page('android', {protocol: 1, heard: []}).meta.content, 'width=devi
 const printing = page('ios', {protocol: 1, heard: []});
 printing.print();
 assert.equal(JSON.stringify(printing.sent), '[{"action":"print"}]');
+
+// what a script posts with a file in it goes as its bytes on Apple, where a web view leaves it out
+const posting = page('ios', {protocol: 1, heard: []});
+const file = new File(['made here'], 'a.txt', {type: 'text/x-made'});
+const form = new FormData();
+form.append('title', 'x');
+form.append('file', file);
+await posting.fetch('/a', {method: 'POST', body: form, headers: {'X-Said': '1'}});
+await posting.fetch('https://site.invalid/b', {method: 'PUT', body: file});
+for (const [at, type, text] of [[0, /^multipart\/form-data; *boundary=/, /name="title"[^]*filename="a.txt"[^]*made here/], [1, /^text\/x-made$/, /^made here$/]]) {
+    const [asked] = posting.asked[at];
+    assert.match(asked.headers.get('content-type'), type);
+    assert.match(await asked.clone().text(), text);
+}
+assert.equal(posting.asked[0][0].headers.get('x-said'), '1');
+assert.ok((await posting.asked[0][0].text()).includes(posting.asked[0][0].headers.get('content-type').split('boundary=')[1]));
+// what has no file in it, or goes elsewhere, is left as it is
+for (const each of [['/c', {method: 'POST', body: 'x'}], ['/d', undefined]]) {
+    await posting.fetch(...each);
+    assert.equal(JSON.stringify(posting.asked.pop()), JSON.stringify([each[0], each[1]]));
+}
+
+const requested = (page, address, type) => {
+    const request = new page.XMLHttpRequest();
+    request.open('POST', address);
+    if (type) {
+        request.setRequestHeader('Content-Type', type);
+    }
+    page.asked.length = 0;
+    return request;
+};
+const settled = () => new Promise(done => setTimeout(done, 20));
+requested(posting, '/e').send(file);
+await settled();
+assert.equal(posting.asked[0], 'Content-Type: text/x-made');
+assert.equal(new TextDecoder().decode(posting.asked[1]), 'made here');
+requested(posting, '/f', 'text/x-mine').send(file);
+await settled();
+assert.equal(posting.asked.length, 1);
+const given = requested(posting, '/g');
+given.send(file);
+given.abort();
+await settled();
+assert.equal(posting.asked.length, 0);
+requested(posting, 'https://elsewhere.invalid/').send(file);
+assert.equal(posting.asked[0], file);
 
 console.log('The script of the pages does what it should on Apple and Android');

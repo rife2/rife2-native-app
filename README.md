@@ -103,8 +103,9 @@ A template includes this in its `<head>`, after its viewport `<meta>`:
 
 In a browser, it's empty. Inside an app, it's the script of RIFE2's
 `rife.nativeapp`, which does what a web view doesn't do by itself:
-printing, and on Android also sharing, saving a file and handing over what
-a page posts. It also:
+printing, posting [the files of a script](#files-that-a-script-posts) on
+Apple's systems, and on Android also sharing, saving a file and handing over
+what a page posts. It also:
 
 - adds the classes `in-app` and `on-<platform>` to the `<html>` element,
   for styles of a page in an app or on one platform,
@@ -131,6 +132,20 @@ app tells the page what `on(name, listener)` hears. The app says what it
 hears before the page's own scripts run, with the protocol that it speaks,
 which a page reads as `rife2NativeApp.protocol`: 1 has all of this, and an
 app of before it hears nothing of a page's own.
+
+### Files that a script posts
+
+A web view of Apple leaves out what a script posts to the app's scheme when
+there's a file in it that a script made, like a picture that was made
+smaller, and also any file that `fetch` or an `XMLHttpRequest` posts by itself
+instead of in a form. The site gets an empty request then. The script of the
+pages has these posted as their bytes, so they arrive as in a browser. The
+page has the whole file in its memory for that, one that the user chose too.
+
+What it can't do that for is a synchronous `XMLHttpRequest`,
+`navigator.sendBeacon`, a worker, and a form that's submitted after a script
+put a file in one of its fields. Post that form with `fetch` and a
+`FormData` instead. A form with a file that the user chose is fine.
 
 ## The C functions
 
@@ -672,8 +687,15 @@ pages of a site in a web view run with a site's library for the Mac:
 RIFE2_NATIVE_APP_LIBRARY=$PWD/examples/workorders/build/native/mac/workorders.framework/workorders swift test
 ```
 
-and `node checks/script/check.mjs path/to/rife2-native-app.js` checks
-RIFE2's script of the pages, the one in RIFE2's sources or in its jar.
+and one that posts files from a web view with RIFE2's script of the pages,
+the one in RIFE2's sources or in its jar:
+
+```console
+RIFE2_NATIVE_APP_SCRIPT=path/to/rife2-native-app.js swift test --filter PostedFilesTests
+```
+
+`node checks/script/check.mjs path/to/rife2-native-app.js` checks that same
+script without a web view.
 
 ## More
 
