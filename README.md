@@ -71,7 +71,7 @@ arrives as properties, which a site can also read in its `setup()`:
 
 | Property | What it is |
 |---|---|
-| `rife.nativeapp.platform` | `ios`, `mac`, `vision` or `android` |
+| `rife.nativeapp.platform` | `ios`, `mac`, `vision`, `android` or `linux` |
 | `rife.nativeapp.data` | the directory where the app keeps what should last; the cookies of the site are kept there |
 | `rife.nativeapp.scheme`, `rife.nativeapp.host` | the address that the web view has the site at: `app://site` on Apple's systems and `https://<package>.invalid` on Android, unless the app says otherwise; an Android app keeps `https` |
 | `rife.nativeapp.temp` | the directory for temporary files and uploads, when Java's own isn't one that the app may write in |

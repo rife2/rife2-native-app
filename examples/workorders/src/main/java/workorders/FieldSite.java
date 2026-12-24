@@ -172,7 +172,6 @@ public class FieldSite extends Site {
                     c.printBlock(t, "photos_block");
                 }
             } finally {
-                // the temporary file of an upload stays until the process ends otherwise
                 if (file != null) {
                     file.close();
                 }
