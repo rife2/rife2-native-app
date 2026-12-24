@@ -130,7 +130,8 @@ started again on the same database, and one with an office that's reached
 over HTTP until it goes away. That shows what's wrong in seconds, and lets
 the GraalVM tracing agent record what the native library needs. `ios/app/`
 is all the Swift that the app has of its own. The approach is the one of
-[Gates of Humanity](https://hd.uwyn.com), a RIFE2 app that's on the App Store.
+[Gates of Humanity](https://hd.uwyn.com), a RIFE2 app that's on the App Store
+and on Google Play.
 
 ```console
 ./bld app-check ios-sim

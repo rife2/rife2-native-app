@@ -12,7 +12,9 @@ Runs a [RIFE2](https://rife2.com) site inside an iOS, macOS, visionOS, Android o
 GraalVM compiles the site to a native library, and the app's web view gets
 its pages from that library in the same process, without a server or a port.
 
-This is what [Gates of Humanity](https://hd.uwyn.com) does on the App Store,
+This is what [Gates of Humanity](https://hd.uwyn.com) does, on the
+[App Store](https://apps.apple.com/app/id6834835560) and on
+[Google Play](https://play.google.com/store/apps/details?id=com.uwyn.gatesofhumanity),
 lifted out of it so that another app doesn't have to write it again.
 
 The part that runs inside the site is in RIFE2 itself, in the package
