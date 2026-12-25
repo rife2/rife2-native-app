@@ -46,8 +46,8 @@ import java.util.zip.ZipOutputStream;
  * @since 1.11.0
  */
 public class AndroidAppOperation extends AbstractOperation<AndroidAppOperation> {
-    static final String WEBKIT_VERSION = "1.12.1";
-    private static final String WEBKIT_SHA256 = "18a0a51ad129e0c8563f031d46c8a7e61169f56ae84e562a0d75686941262111";
+    static final String WEBKIT_VERSION = "1.18.0";
+    private static final String WEBKIT_SHA256 = "f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f";
     static final String BUNDLETOOL_VERSION = "1.18.3";
     private static final String BUNDLETOOL_SHA256 = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29";
 

@@ -32,11 +32,11 @@ rm -rf "$out"
 mkdir -p "$out/classes" "$out/dex" "$out/apk/lib/arm64-v8a"
 
 # the library that the Android classes need beside Android's own, kept where every check finds it
-webkit="$HOME/.rife2/native-app/androidx/webkit-1.12.1.aar"
+webkit="$HOME/.rife2/native-app/androidx/webkit-1.18.0.aar"
 if [ ! -f "$webkit" ]; then
     mkdir -p "$(dirname "$webkit")"
-    curl -sfL -o "$webkit.partial" https://dl.google.com/android/maven2/androidx/webkit/webkit/1.12.1/webkit-1.12.1.aar
-    echo "18a0a51ad129e0c8563f031d46c8a7e61169f56ae84e562a0d75686941262111  $webkit.partial" | shasum -a 256 -c - > /dev/null
+    curl -sfL -o "$webkit.partial" https://dl.google.com/android/maven2/androidx/webkit/webkit/1.18.0/webkit-1.18.0.aar
+    echo "f15a0bd7d51f4bb8dffdd3a2cf5829f9a7de9ad4ba2682fa85d619032050581f  $webkit.partial" | shasum -a 256 -c - > /dev/null
     mv "$webkit.partial" "$webkit"
 fi
 unzip -o -q "$webkit" classes.jar -d "$out/webkit"
