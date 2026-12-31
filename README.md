@@ -559,9 +559,10 @@ throws Exception {
 ```
 
 `NativeCheckOperation`, `NativeJdkLibrariesOperation`, `AndroidAppOperation`,
-`SimulatorOperation` and `PrivacyCheckOperation` are used the same way.
+`LinuxAppOperation`, `SimulatorOperation` and `PrivacyCheckOperation` are used
+the same way.
 
-That adds these commands, which run on a Mac, and the ones for `linux` on Linux too:
+`NativeAppProject` adds these commands, which run on a Mac, and the ones for `linux` on Linux too:
 
 | Command | What it does |
 |---|---|
@@ -615,9 +616,12 @@ public class Walk {
 It builds with the GraalVM of `GRAALVM_HOME` when that's set, or else
 GraalVM Community Edition 25.5 as sdkman installs it
 (`sdk install java 25.5.5.0+3-graalce`), in `SDKMAN_DIR` or `~/.sdkman`.
-Android, and Linux from a Mac, only build with that exact version, since the container that builds them downloads the same
-one for Linux and checks it, and `app-jdk-libs` only with a GraalVM of
-JDK 25. It also needs Xcode with its command line tools, and python3.
+Android, and Linux from a Mac, only build with that exact version installed by
+sdkman, since the container that builds them downloads the same one for Linux,
+which it finds by the name of sdkman's directory, and checks it.
+`app-jdk-libs` only builds with a GraalVM of JDK 25. Builds for Apple's
+systems and for Android also need Xcode with its command line tools, and
+python3.
 Without the JDK libraries that `app-jdk-libs` builds, a library for iOS
 is built with stand-ins, the macOS libraries with the platform of their
 object files rewritten, which is fine in the simulator; a library for a
