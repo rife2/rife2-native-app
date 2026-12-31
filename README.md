@@ -178,8 +178,8 @@ call. Each request has a number that no request had before, which
 ## The Swift package
 
 An iOS 17, macOS 14 or visionOS 26 app adds this repository as a Swift
-package, with `branch: "master"` until it has a release to give as a
-version. Its target also adds the framework that native-image built from
+package, with the version of a release or with `branch: "master"` for the
+latest state. Its target also adds the framework that native-image built from
 its site to "Frameworks, Libraries, and Embedded Content" with "Embed &
 Sign": `build/native/mysite.xcframework` for iOS and visionOS, which has the
 frameworks for their devices and simulators that were built, so build both

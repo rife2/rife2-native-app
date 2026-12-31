@@ -49,9 +49,8 @@ builds the native library.
 
 ## Running it
 
-You need Java 21 or later. Until RIFE2 1.11.0 is released, the build uses its
-`1.11.0-SNAPSHOT`, and the snapshot of rife2-native-app's bld extension,
-`bld-native-app`. The iOS app's Xcode project takes the Swift
+You need Java 21 or later. The native library is built with rife2-native-app's
+bld extension, `bld-native-app`. The iOS app's Xcode project takes the Swift
 package of rife2-native-app from this repository.
 
 ```console

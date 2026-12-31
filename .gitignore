@@ -2,6 +2,7 @@
 /.build/
 /.swiftpm/
 /build/
+/.idea/
 /extension/build/
 /extension/lib/bld/**
 !/extension/lib/bld/bld-wrapper.jar
