@@ -7,19 +7,16 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+  # The build and the deployment are separate jobs on purpose: deploying
+  # from the same job looks up the artifact within a second of uploading it,
+  # and that metadata isn't there yet, which fails the deployment
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -47,6 +44,20 @@ jobs:
         with:
           path: 'extension/build/javadoc/'
 
+  deploy:
+    needs: build
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
