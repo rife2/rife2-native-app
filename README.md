@@ -482,8 +482,8 @@ published to the RIFE2 repository, which a build names with the extension
 in `lib/bld/bld-wrapper.properties`:
 
 ```
-bld.extensions=com.uwyn.rife2:bld-native-app:1.11.0-SNAPSHOT
-bld.repositories=MAVEN_CENTRAL,RIFE2_SNAPSHOTS,RIFE2_RELEASES
+bld.extensions=com.uwyn.rife2:bld-native-app:1.11.0
+bld.repositories=MAVEN_CENTRAL,RIFE2_RELEASES
 ```
 
 bld keeps the extension it resolved in `lib/bld/bld.cache`, so a newer
@@ -500,9 +500,9 @@ RIFE2's interfaces name, but no servlet container:
 public class MyBuild extends NativeAppProject {
     public MyBuild() {
         // ...
-        repositories = List.of(MAVEN_CENTRAL, RIFE2_SNAPSHOTS, RIFE2_RELEASES);
+        repositories = List.of(MAVEN_CENTRAL, RIFE2_RELEASES);
         scope(compile)
-            .include(dependency("com.uwyn.rife2", "rife2", version(1, 11, 0, "SNAPSHOT")));
+            .include(dependency("com.uwyn.rife2", "rife2", version(1, 11, 0)));
         scope(provided)
             .include(dependency("jakarta.servlet", "jakarta.servlet-api", version(6, 0, 0)));
         precompileOperation().templateTypes(TemplateType.HTML);

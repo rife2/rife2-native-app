@@ -22,7 +22,7 @@ public class WorkOrdersBuild extends NativeAppProject {
 
         repositories = List.of(MAVEN_LOCAL, MAVEN_CENTRAL, RIFE2_SNAPSHOTS);
         scope(compile)
-            .include(dependency("com.uwyn.rife2", "rife2", version("1.11.0-SNAPSHOT")))
+            .include(dependency("com.uwyn.rife2", "rife2", version(1, 11, 0)))
             .include(dependency("com.h2database", "h2", version(2, 6, 260)));
         scope(standalone)
             .include(dependency("org.eclipse.jetty.ee10", "jetty-ee10-servlet", version(12, 1, 16)))

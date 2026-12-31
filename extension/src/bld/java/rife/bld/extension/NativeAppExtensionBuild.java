@@ -19,7 +19,7 @@ public class NativeAppExtensionBuild extends Project {
         pkg = "rife.bld.extension";
         name = "bld-native-app";
         archiveBaseName = "bld-native-app";
-        version = version(1, 11, 0, "SNAPSHOT");
+        version = version(1, 11, 0);
         javaRelease = 17;
 
         downloadSources = true;
@@ -27,7 +27,7 @@ public class NativeAppExtensionBuild extends Project {
 
         repositories = List.of(MAVEN_CENTRAL, RIFE2_RELEASES);
         scope(compile)
-            .include(dependency("com.uwyn.rife2", "bld", version(3, 0, 1)));
+            .include(dependency("com.uwyn.rife2", "bld", version(3, 1, 0)));
         scope(test)
             .include(dependency("org.junit.jupiter", "junit-jupiter", version(6, 1, 3)))
             .include(dependency("org.junit.platform", "junit-platform-console-standalone", version(6, 1, 3)));
